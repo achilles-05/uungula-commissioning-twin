@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wind farm commissioning twin</title>
+<meta name="description" content="Independent student model of commissioning the 414 MW Uungula wind farm: map tracker, grid testing simulator, real AEMO data check and delay simulator.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2317343b'/%3E%3Cpath d='M15 30l.6-16h.8L17 30zM16 14l-1.5-3L16 2l1.5 9zM16 14l3.4-.2 7 5.8-8.4-3.4zM16 14l-1.9 2.8-8.500 2.8 7-5.800z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#map">Uungula commissioning twin</a>
+  <nav class="scroll" aria-label="Sections">
+    <a href="#map">Farm map</a><a href="#grid">Grid testing</a><a href="#reality">Real data check</a><a href="#delay">Delays</a><a href="#about">Limits and sources</a>
+  </nav>
+  <button id="tourBtn" class="btn hot">30-second tour</button>
+</header>
+
+<main>
+<section id="map" class="hero">
+  <div class="intro">
+    <h1>Uungula wind farm, from bare foundation to full power</h1>
+    <p>414 MW, 69 GE Vernova turbines, one grid connection. Drag the date to see what is built, what is live and what is holding up the next step.</p>
+  </div>
+  <div class="mapwrap">
+    <div id="leaflet" role="application" aria-label="Map of 69 turbines, substation, 33 kV circuits and 330 kV line"></div>
+    <aside id="unit" aria-live="polite"></aside>
+  </div>
+  <div class="timebar">
+    <button id="play" class="btn">Play</button>
+    <div class="slide"><input type="range" id="date" min="-460" max="380" value="0" aria-label="Date"><div id="ticks" aria-hidden="true"></div></div>
+    <output id="dateOut" for="date"></output>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="trackrow">
+    <div>
+      <h2>Where the 69 turbines are</h2>
+      <div id="stages"></div>
+    </div>
+    <div>
+      <h2>Actions to chase</h2>
+      <div id="actions"></div>
+      <div class="row"><button id="summaryBtn" class="btn hot">One-page progress summary</button>
+      <label class="find">Find turbine <select id="unitSel"></select></label></div>
+    </div>
+  </div>
+  <p class="note">Stage dates, turbine positions and action items are simulated. Published milestones are kept: first turbine up in August 2026, two feeders live by 2 December, first power announced on 11 December with 12 turbines installed, completion due in late 2027.</p>
+</section>
+
+<section id="grid" class="slab">
+  <div class="intro">
+    <h2>Grid testing: you cannot turn it all on at once</h2>
+    <p>A hold point is an output limit. The farm stays under it until the network provider and AEMO sign off the tests and the report. Connect turbines, reach the limit, pass the tests, then move up.</p>
+  </div>
+  <div class="gridlab">
+    <div class="tower" id="tower" aria-label="Output against hold points"></div>
+    <div class="console">
+      <div id="simHead"></div>
+      <div class="controls">
+        <div class="ctl"><span>Turbines generating <b id="simUnits"></b></span>
+          <div class="row"><button class="btn" id="add1">Connect 1</button><button class="btn" id="addAll">Connect to limit</button></div></div>
+        <label class="ctl" for="wind"><span>Wind speed <b id="windOut"></b></span><input type="range" id="wind" min="3" max="16" step="0.5" value="8"></label>
+        <label class="ctl" for="gain"><span>Voltage controller gain <b id="gainOut"></b></span><input type="range" id="gain" min="0.2" max="1.4" step="0.05" value="1"></label>
+      </div>
+      <ol id="tests"></ol>
+      <div class="row"><button class="btn hot" id="next"></button><button class="btn" id="auto">Run it for me</button><button class="btn" id="simReset">Start again</button></div>
+      <p id="simMsg" role="status"></p>
+    </div>
+    <div class="scope">
+      <h3>Voltage step response</h3>
+      <div id="trace" class="plot"></div>
+      <p id="traceNote"></p>
+      <h3>Log</h3>
+      <ul id="log"></ul>
+    </div>
+  </div>
+  <p class="note">Hold points are AEMO's published 450 MW wind farm example (100, 200, 400 and 450 MW, checkpoint at 300 MW) scaled to whole turbines at Uungula. That scaling is my assumption, not the project's real plan. The step response is a teaching model, not a grid study.</p>
+</section>
+
+<section id="reality">
+  <div class="intro">
+    <h2 id="realTitle">How the model did against a real GE wind farm</h2>
+    <p>Murra Warra II in Victoria has 38 GE turbines and 209 MW. I ran the same model with only its size and first power date changed, then compared it with the output AEMO recorded every five minutes.</p>
+  </div>
+  <div class="figs" id="realFigs"></div>
+  <div id="ramp" class="plot tall"></div>
+  <div class="two">
+    <div><h3>Days to reach each share of full output</h3><div id="marks"></div></div>
+    <div><h3>What I learned from the misses</h3><div id="lessons"></div></div>
+  </div>
+</section>
+
+<section id="delay" class="straw">
+  <div class="intro">
+    <h2>What happens if something slips</h2>
+    <p>Move a slider, or press a ready-made problem. The whole schedule is recalculated, and the map above follows the same plan.</p>
+  </div>
+  <div class="delaylab">
+    <form id="risk" onsubmit="return false">
+      <label for="rWind"><span>Crane days lost to wind <b></b></span><input type="range" id="rWind" min="5" max="50" step="1" value="22"></label>
+      <label for="rBlade"><span>Blade deliveries late by <b></b></span><input type="range" id="rBlade" min="0" max="16" step="1" value="0"></label>
+      <div class="pair"><label for="rCirc"><span>Failed cable test</span><select id="rCirc"></select></label>
+      <label for="rCable"><span>Repair and retest <b></b></span><input type="range" id="rCable" min="0" max="16" step="1" value="0"></label></div>
+      <div class="pair"><label for="rHp"><span>Rejected report</span><select id="rHp"><option value="">None</option><option>HP1</option><option>HP2</option><option>HP3</option><option>HP4</option></select></label>
+      <label for="rHpw"><span>Rework and review <b></b></span><input type="range" id="rHpw" min="0" max="16" step="1" value="0"></label></div>
+      <label for="rRev"><span>Report and review time per hold point <b></b></span><input type="range" id="rRev" min="1" max="8" step="0.1" value="2"></label>
+      <label class="check" for="rCrane"><input type="checkbox" id="rCrane"> <span>Bring in a third crane from March 2027</span></label>
+      <div class="row"><button type="button" class="btn" id="riskReset">Back to the plan</button><button type="button" class="btn" id="riskReal">Use Murra Warra II pace</button></div>
+    </form>
+    <div class="outcome">
+      <div class="figs" id="riskFigs"></div>
+      <h3>Critical path: the chain that sets the finish date</h3>
+      <div id="path"></div>
+      <div id="scurve" class="plot"></div>
+    </div>
+  </div>
+  <h3>Same farm, one problem at a time</h3>
+  <div id="tornado"></div>
+  <p class="note" id="riskNote"></p>
+</section>
+
+<section id="about">
+  <h2>Limits and sources</h2>
+  <div class="two">
+    <div>
+      <h3>What this is not</h3>
+      <ul>
+        <li>An independent student project using public data. Not affiliated with GE Vernova, Squadron Energy, AEMO or any network provider.</li>
+        <li>Individual turbine stages, positions, documents and actions are simulated, because only project milestones are public.</li>
+        <li>A planning model. Not a live digital twin and not a certified grid study.</li>
+        <li>The crane pace was set so the plan ends in late 2027. The finish date is therefore an input, not a forecast.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Where the facts come from</h3>
+      <ul>
+        <li><a href="https://squadronenergy.com/our-projects/uungula-wind-farm/">Squadron Energy project page</a>: 414 MW, 69 GE 6 MW turbines</li>
+        <li><a href="https://squadronenergy.com/news/first-power-flows-from-uungula-wind-farm-into-grid/">First power announcement, 11 December 2026</a></li>
+        <li><a href="https://transformer-magazine.com/news/uungula-wind-farm-exports-first-power/">Transformers Magazine</a>: three transformers, 11.6 km line</li>
+        <li><a href="https://www.aemo.com.au/-/media/files/electricity/nem/network_connections/transmission-and-distribution/completion/commissioning-guideline.pdf">AEMO Commissioning Guideline, version 1, 28 January 2026</a></li>
+        <li><a href="https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/">AEMO MMSDM archive</a>: five-minute output of both Murra Warra units</li>
+        <li><a href="https://reneweconomy.com.au/res-switches-on-spinning-machine-to-support-big-victorian-wind-farm/amp/">RenewEconomy, 28 July 2022</a>: Murra Warra II moving to its 150 MW hold point</li>
+        <li>Existing 330 kV line route: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></li>
+      </ul>
+    </div>
+  </div>
+  <details><summary>Every assumption in the schedule</summary><div class="scroll"><table id="assume"></table></div></details>
+</section>
+</main>
+
+<dialog id="summary" aria-label="Progress summary"><div id="sheet"></div><div class="row noprint"><button class="btn hot" id="printBtn">Print or save as PDF</button><button class="btn" id="copyBtn">Copy as text</button><button class="btn" id="closeBtn">Close</button></div></dialog>
+<div id="tour" role="status" hidden><div id="tourBar"></div><p id="tourText"></p><button class="btn" id="tourStop">Stop</button></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/plotly-basic.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/validate.js"></script>
+<script src="js/layout.js"></script>
+<script src="data/murra_warra.js"></script>
+<script src="js/map.js"></script>
+<script src="js/gridsim.js"></script>
+<script src="js/reality.js"></script>
+<script src="js/delay.js"></script>
+<script src="js/tour.js"></script>
+</body>
+</html>
