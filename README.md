@@ -2,6 +2,8 @@
 
 An interactive planning model of a real 414 MW wind farm, from bare foundation to full power. It shows what is built, what is live, what must be tested next, and what happens if something slips.
 
+**[Open the live site](https://achilles-05.github.io/uungula-commissioning-twin/)** | [2-page summary (PDF)](docs/Uungula-twin-summary.pdf) | [90-second demo video](docs/demo.mp4)
+
 Independent student project using public data. Not affiliated with GE Vernova, Squadron Energy, AEMO or any network provider.
 
 ## What it does
@@ -35,9 +37,9 @@ pip install pandas
 python tools/prepare_data.py   # rebuild the AEMO data file (downloads about 330 MB)
 ```
 
-## Put it online with GitHub Pages
+## Hosting
 
-Push this folder to a GitHub repository. Then open Settings, Pages, choose "Deploy from a branch", pick `main` and `/ (root)`.
+GitHub Pages serves the site straight from the `main` branch, with no build step. A change to `main` goes live in a minute or two.
 
 ## Files
 
